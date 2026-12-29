@@ -2,7 +2,7 @@
 # Workflow: deployment.yml
 #
 # Purpose:
-#   Deployment workflow for Blueprint.Dotnet.
+#   Deployment workflow for Blueprint.Common.
 #
 # Supports:
 #   - GitHub-hosted runners
@@ -10,11 +10,10 @@
 #
 # Features:
 #   - Semantic versioning via GitVersion
-#   - NuGet package publishing to GitHub Packages
 #   - Repository tagging (v<version> and latest)
 #
 # Triggers:
-#   - Deployment: push on main when source/package-affecting files change,
+#   - Deployment: push on main unless only docs or GitHub files change,
 #     or manual run on main
 #
 # Templates:
@@ -27,18 +26,13 @@ on:
   push:
     branches:
       - main
-    paths:
-      - src/**
-      - Directory.Build.props
-      - Directory.Packages.props
-      - global.json
-      - README.md
-      - LICENSE
+    paths-ignore:
+      - "**/*.md"
+      - .github/**
   workflow_dispatch:
 
 permissions:
   contents: read
-  packages: read
 
 # Only one deployment at a time; a newer pending run replaces an older pending one.
 concurrency:
@@ -59,46 +53,8 @@ jobs:
       versionSource: semver
       config: GitVersion.yml
 
-  # ============================================================
-  # Deployment Build
-  # Builds and uploads the NuGet packages.
-  # No lint/test — relies on PR validation having passed.
-  # ============================================================
-  build:
-    name: "Deployment: Build"
-    needs: version
-    uses: Neskatin/Workflows/.github/workflows/build-dotnet.yml@v1.0.1
-    with:
-      rootDirectory: .
-      lint: false
-      test: false
-      testRunner: mtp
-      nugetLockFile: true
-      nugetAuditEnabled: false
-      publishTargets: >-
-        [
-          {"projects": "src/**/*.csproj", "mode": "nuget", "includeSymbols": true}
-        ]
-      publishArtifacts: true
-      version: ${{ needs.version.outputs.json }}
-      artifactSuffix: _deployment
-
-  # ============================================================
-  # Publish NuGet
-  # Publishes the NuGet packages to GitHub Packages.
-  # ============================================================
-  publish_nuget:
-    name: "Publish: NuGet"
-    needs: build
-    permissions:
-      contents: read
-      packages: write
-    uses: Neskatin/Workflows/.github/workflows/publish-nuget-github.yml@v1.0.1
-    with:
-      artifactName: nuget-packages_deployment
-      skipDuplicate: true
-      dotnetVersion: ${{ needs.build.outputs.dotnetVersion }}
-      environment: Blueprint.Dotnet
+  # Add build and publish jobs for your stack here and let tag_repository
+  # depend on them. Neskatin/Workflows provides build-* and publish-* workflows.
 
   # ============================================================
   # Tag Repository
@@ -106,7 +62,7 @@ jobs:
   # ============================================================
   tag_repository:
     name: "Tag Repository"
-    needs: [version, publish_nuget]
+    needs: version
     permissions:
       contents: write
     uses: Neskatin/Workflows/.github/workflows/deploy-tag-repository.yml@v1.0.1
@@ -117,4 +73,4 @@ jobs:
           {"customTag": "latest", "annotated": true, "force": true}
         ]
       version: ${{ needs.version.outputs.json }}
-      environment: Blueprint.Dotnet
+      environment: Blueprint.Common

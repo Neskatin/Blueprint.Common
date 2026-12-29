@@ -1,7 +1,5 @@
 # AGENTS.md
 
-## Project Overview
-
 ## Security Guidelines
 
 * Never commit secrets, tokens, certificates, or connection strings.

@@ -2,24 +2,15 @@
 # Workflow: nightly.yml
 #
 # Purpose:
-#   Nightly validation for Blueprint.Dotnet.
-#
-# Supports:
-#   - GitHub-hosted runners
-#   - Self-hosted Linux runners (runsOn input of the reusable workflows)
+#   Nightly validation for Blueprint.Common.
 #
 # Features:
-#   - Lint, test, NuGet audit, and build on main
-#   - No package publishing or deployment
-#   - Dependency updates are handled by the Mend Renovate GitHub App
-#     (see renovate.json5), not by this workflow
+#   - Runs `make check`, the same checks as on a developer machine
+#   - No publishing or deployment
 #
 # Triggers:
 #   - Nightly: scheduled validation on main (02:00 UTC)
 #   - Manual: workflow_dispatch
-#
-# Templates:
-#   - Neskatin/Workflows@v1.0.1
 # =============================================================================
 
 name: Nightly
@@ -31,32 +22,21 @@ on:
 
 permissions:
   contents: read
-  packages: read
 
 concurrency:
   group: nightly-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  # ============================================================
-  # Nightly Validation
-  # Includes lint, tests, NuGet audit, and build.
-  # Does not publish packages or deploy artifacts.
-  # ============================================================
-  validation:
-    name: "Nightly: Validation"
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
-    uses: Neskatin/Workflows/.github/workflows/build-dotnet.yml@v1.0.1
-    with:
-      rootDirectory: .
-      lint: true
-      test: true
-      testRunner: mtp
-      nugetLockFile: true
-      nugetAuditEnabled: true
-      nugetAuditMode: direct
-      nugetAuditFailBuild: true
-      nugetAuditLevel: high
-      publishTargets: "[]"
-      publishArtifacts: false
-      artifactSuffix: _nightly
+  check:
+    name: "Nightly: Check"
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # Add the toolchain setup for your stack here (e.g. actions/setup-node).
+
+      - name: Run checks
+        run: make check
