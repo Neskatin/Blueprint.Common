@@ -1,0 +1,42 @@
+# =============================================================================
+# Workflow: nightly.yml
+#
+# Purpose:
+#   Nightly validation for Blueprint.Common.
+#
+# Features:
+#   - Runs `make check`, the same checks as on a developer machine
+#   - No publishing or deployment
+#
+# Triggers:
+#   - Nightly: scheduled validation on main (02:00 UTC)
+#   - Manual: workflow_dispatch
+# =============================================================================
+
+name: Nightly
+
+on:
+  schedule:
+    - cron: "0 2 * * *" # nightly validation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: "Nightly: Check"
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # Add the toolchain setup for your stack here (e.g. actions/setup-node).
+
+      - name: Run checks
+        run: make check

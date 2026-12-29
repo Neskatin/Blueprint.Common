@@ -1,0 +1,70 @@
+// ============================================================
+// Config: renovate.json5
+//
+// Purpose:
+//   Configures the Mend Renovate GitHub App to keep all
+//   dependencies it detects up to date via PRs.
+//
+// Features:
+//   - Groups minor/patch updates into a single PR
+//   - Separates major updates for careful review
+//   - Runs monthly (first day of the month, before 04:00 UTC)
+//
+// Requirements:
+//   - Mend Renovate GitHub App installed for this repository
+//     (https://github.com/apps/renovate)
+// ============================================================
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+
+  // Inherit sensible defaults from Renovate's base config
+  "extends": [
+    "config:recommended"
+  ],
+
+  // Run monthly; security updates (vulnerabilityAlerts) ignore the schedule
+  "timezone": "Etc/UTC",
+  "schedule": ["* 0-3 1 * *"],
+
+  // Require manual merging for every Renovate PR
+  "automerge": false,
+
+  // Labels applied to every Renovate PR
+  "labels": ["dependencies", "renovate"],
+
+  // Default project version bump for dependency updates
+  "prBodyNotes": [
+    "### Version bump\n\n+semver: patch"
+  ],
+
+  // Keep the noise manageable
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 2,
+
+  // Branch naming convention
+  "branchPrefix": "renovate/",
+
+  // blueprint:start
+  // The template keeps its workflows disabled (*.yml.disabled); update them anyway.
+  // setup.sh removes this block.
+  "github-actions": {
+    "managerFilePatterns": ["/^\\.github/workflows/.+\\.yml\\.disabled$/"]
+  },
+  // blueprint:end
+
+  // Major updates are not grouped, so each one gets its own PR
+  "packageRules": [
+    {
+      "description": "Group minor and patch updates",
+      "matchPackageNames": ["*"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "minor-patch"
+    }
+  ],
+
+  // Create security PRs from GitHub Dependabot alerts (requires the alerts to be
+  // enabled and a token that can read them).
+  "vulnerabilityAlerts": {
+    "labels": ["security"]
+  }
+}

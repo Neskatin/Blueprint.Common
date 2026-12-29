@@ -1,0 +1,42 @@
+# =============================================================================
+# Workflow: pr.yml
+#
+# Purpose:
+#   Pull request validation for Blueprint.Common.
+#
+# Features:
+#   - Runs `make check`, the same checks as on a developer machine
+#   - No publishing or deployment
+#
+# Triggers:
+#   - PR: pull requests targeting main
+#   - Manual: workflow_dispatch
+# =============================================================================
+
+name: PR Validation
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: "PR: Check"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # Add the toolchain setup for your stack here (e.g. actions/setup-node).
+
+      - name: Run checks
+        run: make check
